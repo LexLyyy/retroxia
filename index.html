@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Retroxia — Build, Play, Explore</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
+    body {
+      background-color: #13161b;
+      color: #ffffff;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      background-image: linear-gradient(to bottom, rgba(19, 22, 27, 0.72), rgba(19, 22, 27, 0.94)), url('bg.png');
+      background-size: cover;
+      background-position: center;
+    }
+
+    /* Шапка сайта */
+    header {
+      height: 64px;
+      background: rgba(20, 24, 31, 0.85);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 8%;
+    }
+    .nav-left { display: flex; align-items: center; gap: 32px; }
+    .logo { font-size: 22px; font-weight: 800; letter-spacing: 0.5px; display: flex; align-items: center; gap: 10px; color: #fff; text-decoration: none; }
+    .logo-cube { width: 24px; height: 24px; background: linear-gradient(135deg, #38bdf8, #2563eb); border-radius: 6px; transform: rotate(12deg); }
+    .nav-links { display: flex; gap: 24px; }
+    .nav-links a { color: #9ca3af; text-decoration: none; font-weight: 600; font-size: 15px; transition: 0.2s; }
+    .nav-links a:hover { color: #ffffff; }
+
+    .nav-right { display: flex; align-items: center; gap: 12px; }
+    .btn-login { background: transparent; border: none; color: #e5e7eb; font-weight: 600; padding: 8px 16px; cursor: pointer; font-size: 14px; }
+    .btn-login:hover { color: #fff; }
+    .btn-register { background: #34d399; color: #064e3b; border: none; font-weight: 700; padding: 8px 18px; border-radius: 6px; cursor: pointer; font-size: 14px; transition: 0.2s; }
+    .btn-register:hover { background: #6ee7b7; }
+
+    /* Главный блок */
+    main {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 40px 8%;
+      gap: 48px;
+      flex-wrap: wrap;
+    }
+
+    .hero-text { max-width: 560px; }
+    .hero-text h1 { font-size: 42px; font-weight: 800; line-height: 1.15; margin-bottom: 16px; }
+    .hero-text p { font-size: 17px; color: #cbd5e1; line-height: 1.6; margin-bottom: 28px; }
+    .hero-buttons { display: flex; gap: 14px; }
+    .btn-outline {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      color: #fff;
+      padding: 12px 24px;
+      border-radius: 8px;
+      font-weight: 600;
+      font-size: 15px;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+    .btn-outline:hover { background: rgba(255, 255, 255, 0.16); }
+
+    /* Карточка быстрого запуска (как в Polytoria) */
+    .play-card {
+      width: 100%;
+      max-width: 420px;
+      background: rgba(24, 28, 36, 0.92);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 12px;
+      padding: 28px;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.45);
+    }
+    .play-card h2 { font-size: 19px; font-weight: 700; text-align: center; margin-bottom: 20px; }
+    .input-group { margin-bottom: 14px; }
+    .input-group input {
+      width: 100%;
+      background: #0f1217;
+      border: 1px solid #2d333f;
+      color: #fff;
+      padding: 12px 14px;
+      border-radius: 8px;
+      font-size: 15px;
+      outline: none;
+      transition: 0.2s;
+    }
+    .input-group input:focus { border-color: #34d399; }
+
+    .btn-play {
+      width: 100%;
+      background: #22c55e;
+      color: #ffffff;
+      border: none;
+      padding: 14px;
+      border-radius: 8px;
+      font-size: 17px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: 0.2s;
+      margin-bottom: 14px;
+    }
+    .btn-play:hover { background: #16a34a; transform: translateY(-1px); }
+
+    .card-footer { text-align: center; font-size: 13px; color: #9ca3af; margin-bottom: 18px; }
+    .card-footer a { color: #38bdf8; text-decoration: none; }
+
+    .divider { height: 1px; background: rgba(255, 255, 255, 0.08); margin: 16px 0; }
+
+    .btn-download {
+      width: 100%;
+      background: #2563eb;
+      color: #fff;
+      border: none;
+      padding: 11px;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+    .btn-download:hover { background: #1d4ed8; }
+
+    /* Каталог миров внизу */
+    .worlds-section { padding: 20px 8% 60px; }
+    .worlds-section h3 { font-size: 20px; margin-bottom: 18px; color: #e2e8f0; }
+    .worlds-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 20px; }
+    .world-card {
+      background: #1b2028;
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      border-radius: 10px;
+      overflow: hidden;
+      transition: 0.2s;
+      cursor: pointer;
+    }
+    .world-card:hover { transform: translateY(-4px); border-color: rgba(255, 255, 255, 0.18); }
+    .world-thumb { height: 140px; background: linear-gradient(135deg, #1e293b, #0f172a); display: flex; align-items: center; justify-content: center; font-weight: 700; color: #64748b; }
+    .world-info { padding: 14px; }
+    .world-title { font-weight: 700; font-size: 16px; margin-bottom: 4px; }
+    .world-meta { font-size: 13px; color: #94a3b8; display: flex; justify-content: space-between; }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="nav-left">
+      <a href="#" class="logo">
+        <div class="logo-cube"></div>
+        <span>Retroxia</span>
+      </a>
+      <nav class="nav-links">
+        <a href="#worlds">Play</a>
+        <a href="#">Forum</a>
+        <a href="#">Store</a>
+        <a href="#">Creators</a>
+      </nav>
+    </div>
+    <div class="nav-right">
+      <button class="btn-login" onclick="alert('Login modal coming soon!')">Login</button>
+      <button class="btn-register" onclick="document.getElementById('username').focus()">Register</button>
+    </div>
+  </header>
+
+  <main>
+    <div class="hero-text">
+      <h1>Join a community of classic builders and creators!</h1>
+      <p>Build and explore unique worlds powered by Luau, customize your character, socialize with friends, and create your own retro games on Retroxia.</p>
+      <div class="hero-buttons">
+        <button class="btn-outline" onclick="document.getElementById('worlds').scrollIntoView({behavior:'smooth'})">Browse Worlds</button>
+        <button class="btn-outline" onclick="alert('Retroxia Studio & Luau Docs')">Learn more</button>
+      </div>
+    </div>
+
+    <div class="play-card">
+      <h2>Enter a nickname to join the fun!</h2>
+      <div class="input-group">
+        <input type="text" id="username" placeholder="Username" maxlength="20" />
+      </div>
+      <button class="btn-play" onclick="launchGame('127.0.0.1', 7777)">
+        <span>▶ Play</span>
+      </button>
+      <div class="card-footer">
+        Client not installed? <a href="#download" onclick="alert('Upload RetroxiaBuild.zip to GitHub Releases or Google Drive and put the link here!')">Download Retroxia Client</a>
+      </div>
+      <div class="divider"></div>
+      <button class="btn-download" onclick="alert('Here will be your Retroxia.zip download link!')">
+        Download Windows Client (.ZIP)
+      </button>
+    </div>
+  </main>
+
+  <section class="worlds-section" id="worlds">
+    <h3>Featured Worlds</h3>
+    <div class="worlds-grid">
+      <div class="world-card" onclick="launchGame('127.0.0.1', 7777)">
+        <div class="world-thumb">RETROXIA BASEPLATE</div>
+        <div class="world-info">
+          <div class="world-title">Retroxia Classic Baseplate</div>
+          <div class="world-meta">
+            <span>By Retroxia</span>
+            <span style="color:#34d399;">● Online</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <script>
+    function launchGame(ip, port) {
+      let nick = document.getElementById('username').value.trim();
+      if (!nick) {
+        nick = 'Guest_' + Math.floor(100 + Math.random() * 900);
+      }
+      // Запускаем клиент Retroxia.exe через протокол retroxia://
+      const url = `retroxia://join?ip=${encodeURIComponent(ip)}&port=${port}&name=${encodeURIComponent(nick)}`;
+      window.location.href = url;
+    }
+  </script>
+
+</body>
+</html>
