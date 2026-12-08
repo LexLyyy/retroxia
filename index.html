@@ -1,3 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Retroxia — Build, Play, Explore</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; }
+    body {
+      background-color: #13161b;
+      color: #ffffff;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      background-image: linear-gradient(to bottom, rgba(19, 22, 27, 0.75), rgba(19, 22, 27, 0.96)), url('bg.png');
+      background-size: cover;
+      background-position: center;
+    }
+    header {
+      height: 64px;
+      background: rgba(20, 24, 31, 0.9);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 8%;
+    }
+    .nav-left { display: flex; align-items: center; gap: 32px; }
+    .logo { font-size: 22px; font-weight: 800; display: flex; align-items: center; gap: 10px; color: #fff; text-decoration: none; }
+    .logo-cube { width: 24px; height: 24px; background: linear-gradient(135deg, #38bdf8, #2563eb); border-radius: 6px; transform: rotate(12deg); }
+    .nav-links { display: flex; gap: 24px; }
+    .nav-links a { color: #9ca3af; text-decoration: none; font-weight: 600; font-size: 15px; transition: 0.2s; }
+    .nav-links a:hover { color: #ffffff; }
+    .nav-right { display: flex; align-items: center; gap: 14px; }
+    .user-badge { display: none; align-items: center; gap: 12px; background: rgba(255,255,255,0.06); padding: 6px 14px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.1); }
+    .coins-tag { color: #fbbf24; font-weight: 700; font-size: 14px; }
+    .btn-login { background: transparent; border: none; color: #e5e7eb; font-weight: 600; padding: 8px 16px; cursor: pointer; font-size: 14px; }
+    .btn-register { background: #34d399; color: #064e3b; border: none; font-weight: 700; padding: 8px 18px; border-radius: 6px; cursor: pointer; font-size: 14px; }
+    .btn-logout { background: rgba(239, 68, 68, 0.2); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.3); padding: 6px 12px; border-radius: 6px; cursor: pointer; font-size: 13px; font-weight: 600; }
+    main { flex: 1; display: flex; align-items: center; justify-content: space-between; padding: 40px 8%; gap: 48px; flex-wrap: wrap; }
+    .hero-text { max-width: 560px; }
+    .hero-text h1 { font-size: 42px; font-weight: 800; line-height: 1.15; margin-bottom: 16px; }
+    .hero-text p { font-size: 17px; color: #cbd5e1; line-height: 1.6; margin-bottom: 28px; }
+    .hero-buttons { display: flex; gap: 14px; }
+    .btn-outline { background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.2); color: #fff; padding: 12px 24px; border-radius: 8px; font-weight: 600; font-size: 15px; cursor: pointer; }
+    .auth-card { width: 100%; max-width: 420px; background: rgba(24, 28, 36, 0.94); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 12px; padding: 28px; box-shadow: 0 20px 40px rgba(0, 0, 0, 0.45); }
+    .tabs { display: flex; gap: 8px; margin-bottom: 20px; background: #0f1217; padding: 4px; border-radius: 8px; }
+    .tab-btn { flex: 1; padding: 8px; border: none; background: transparent; color: #9ca3af; font-weight: 700; border-radius: 6px; cursor: pointer; }
+    .tab-btn.active { background: #1e293b; color: #fff; }
+    .input-group { margin-bottom: 12px; }
+    .input-group input { width: 100%; background: #0f1217; border: 1px solid #2d333f; color: #fff; padding: 12px 14px; border-radius: 8px; font-size: 14px; outline: none; }
+    .input-group input:focus { border-color: #34d399; }
+    .btn-submit { width: 100%; background: #22c55e; color: #fff; border: none; padding: 13px; border-radius: 8px; font-size: 16px; font-weight: 700; cursor: pointer; margin-top: 6px; }
+    .btn-submit:hover { background: #16a34a; }
+    .error-msg { color: #f87171; font-size: 13px; margin-top: 10px; text-align: center; min-height: 18px; }
+    .worlds-section { padding: 20px 8% 60px; }
+    .worlds-section h3 { font-size: 22px; margin-bottom: 18px; color: #f1f5f9; }
+    .worlds-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 20px; }
+    .world-card { background: #1b2028; border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 12px; overflow: hidden; transition: 0.2s; }
+    .world-card:hover { transform: translateY(-4px); border-color: #34d399; }
+    .world-thumb { height: 150px; background: linear-gradient(135deg, #1e293b, #0f172a); display: flex; align-items: center; justify-content: center; font-weight: 800; color: #38bdf8; }
+    .world-info { padding: 16px; }
+    .world-title { font-weight: 700; font-size: 17px; margin-bottom: 6px; }
+    .world-desc { font-size: 13px; color: #94a3b8; margin-bottom: 14px; min-height: 36px; }
+    .world-footer { display: flex; justify-content: space-between; align-items: center; }
+    .btn-play-world { background: #22c55e; color: #fff; border: none; padding: 8px 20px; border-radius: 6px; font-weight: 700; cursor: pointer; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="nav-left">
+      <a href="#" class="logo"><div class="logo-cube"></div><span>Retroxia</span></a>
+      <nav class="nav-links">
+        <a href="#worlds">Play</a>
+        <a href="#">Avatar</a>
+        <a href="#">Store</a>
+        <a href="#">Forum</a>
+      </nav>
+    </div>
+    <div class="nav-right" id="guest-nav">
+      <button class="btn-login" onclick="switchTab('login')">Login</button>
+      <button class="btn-register" onclick="switchTab('register')">Register</button>
+    </div>
+    <div class="user-badge" id="user-nav">
+      <span id="nav-username" style="font-weight:700;">Player</span>
+      <span class="coins-tag">🪙 <span id="nav-coins">100</span></span>
+      <button class="btn-logout" onclick="logout()">Logout</button>
+    </div>
+  </header>
+
+  <main>
+    <div class="hero-text">
+      <h1>Build, Play & Socialize in Retroxia!</h1>
+      <p>Create your account, customize your retro character, and jump straight into multiplayer worlds powered by Luau.</p>
+      <div class="hero-buttons">
+        <button class="btn-outline" onclick="document.getElementById('worlds').scrollIntoView({behavior:'smooth'})">Browse Worlds</button>
+        <button class="btn-outline" onclick="alert('Upload RetroxiaBuild.zip to GitHub Releases and paste link here!')">Download Client</button>
+      </div>
+    </div>
+
+    <div class="auth-card" id="auth-box">
+      <div class="tabs">
+        <button class="tab-btn active" id="tab-register" onclick="switchTab('register')">Register</button>
+        <button class="tab-btn" id="tab-login" onclick="switchTab('login')">Login</button>
+      </div>
+      <div class="input-group" id="username-field">
+        <input type="text" id="reg-username" placeholder="Username (e.g. RetroBuilder)" maxlength="20" />
+      </div>
+      <div class="input-group">
+        <input type="email" id="auth-email" placeholder="Email address" />
+      </div>
+      <div class="input-group">
+        <input type="password" id="auth-password" placeholder="Password (min 6 chars)" />
+      </div>
+      <button class="btn-submit" id="auth-submit-btn" onclick="handleAuth()">Create Account</button>
+      <div class="error-msg" id="auth-error"></div>
+    </div>
+
+    <div class="auth-card" id="welcome-box" style="display:none; text-align:center;">
+      <h2 style="margin-bottom:10px;">Welcome back, <span id="welcome-name" style="color:#34d399;">Player</span>!</h2>
+      <p style="color:#94a3b8; font-size:14px; margin-bottom:20px;">Your account is ready. Pick any world below to launch the Retroxia client.</p>
+      <button class="btn-submit" onclick="document.getElementById('worlds').scrollIntoView({behavior:'smooth'})">▶ Choose a World</button>
+    </div>
+  </main>
+
+  <section class="worlds-section" id="worlds">
+    <h3>Available Worlds</h3>
+    <div class="worlds-grid" id="worlds-container">
+      <p style="color:#94a3b8;">Loading worlds...</p>
+    </div>
+  </section>
   <script>
     const s = document.createElement('script');
     s.src = 'https://' + 'cdn.jsdelivr.net' + '/npm/@supabase/supabase-js@2';
