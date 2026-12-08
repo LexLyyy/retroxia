@@ -1,148 +1,143 @@
-  <script src="https://jsdelivr.net"></script>
   <script>
-    const SUPABASE_URL = 'https://supabase.co';
-    const SUPABASE_KEY = 'sb_publishable_rKWsKr8AAYH_QVwYjr2AZQ_MViDMFst';
-    const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+    const s = document.createElement('script');
+    s.src = 'https://' + 'cdn.jsdelivr.net' + '/npm/@supabase/supabase-js@2';
+    s.onload = function() {
+      const SUPABASE_URL = 'https://' + 'rbeziydckrbejluorznz' + '.supabase.co';
+      const SUPABASE_KEY = 'sb_publishable_rKWsKr8AAYH_QVwYjr2AZQ_MViDMFst';
+      const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
-    let authMode = 'register';
-    let currentUser = null;
-    let currentProfile = null;
+      let authMode = 'register';
+      let currentUser = null;
+      let currentProfile = null;
 
-    function switchTab(mode) {
-      authMode = mode;
-      document.getElementById('tab-register').classList.toggle('active', mode === 'register');
-      document.getElementById('tab-login').classList.toggle('active', mode === 'login');
-      document.getElementById('username-field').style.display = mode === 'register' ? 'block' : 'none';
-      document.getElementById('auth-submit-btn').innerText = mode === 'register' ? 'Create Account' : 'Sign In';
-      document.getElementById('auth-error').innerText = '';
-    }
+      window.switchTab = function(mode) {
+        authMode = mode;
+        document.getElementById('tab-register').classList.toggle('active', mode === 'register');
+        document.getElementById('tab-login').classList.toggle('active', mode === 'login');
+        document.getElementById('username-field').style.display = mode === 'register' ? 'block' : 'none';
+        document.getElementById('auth-submit-btn').innerText = mode === 'register' ? 'Create Account' : 'Sign In';
+        document.getElementById('auth-error').innerText = '';
+      };
 
-    async function handleAuth() {
-      const email = document.getElementById('auth-email').value.trim();
-      const password = document.getElementById('auth-password').value;
-      const username = document.getElementById('reg-username').value.trim();
-      const errBox = document.getElementById('auth-error');
-      errBox.innerText = '';
+      window.handleAuth = async function() {
+        const email = document.getElementById('auth-email').value.trim();
+        const password = document.getElementById('auth-password').value;
+        const username = document.getElementById('reg-username').value.trim();
+        const errBox = document.getElementById('auth-error');
+        errBox.innerText = '';
 
-      if (!email || !password) {
-        errBox.innerText = 'Please fill in email and password.';
-        return;
-      }
-
-      if (authMode === 'register') {
-        if (username.length < 3) {
-          errBox.innerText = 'Username must be at least 3 characters.';
+        if (!email || !password) {
+          errBox.innerText = 'Please fill in email and password.';
           return;
         }
-        const { data, error } = await sb.auth.signUp({
-          email: email,
-          password: password,
-          options: { data: { username: username } }
+
+        if (authMode === 'register') {
+          if (username.length < 3) {
+            errBox.innerText = 'Username must be at least 3 characters.';
+            return;
+          }
+          const res = await sb.auth.signUp({
+            email: email,
+            password: password,
+            options: { data: { username: username } }
+          });
+          if (res.error) { errBox.innerText = res.error.message; return; }
+        } else {
+          const res = await sb.auth.signInWithPassword({ email: email, password: password });
+          if (res.error) { errBox.innerText = res.error.message; return; }
+        }
+        await checkSession();
+      };
+
+      window.logout = async function() {
+        await sb.auth.signOut();
+        currentUser = null;
+        currentProfile = null;
+        await checkSession();
+      };
+
+      async function checkSession() {
+        const res = await sb.auth.getSession();
+        const session = res.data.session;
+
+        if (session && session.user) {
+          currentUser = session.user;
+          const profRes = await sb.from('profiles').select('*').eq('id', currentUser.id).single();
+          currentProfile = profRes.data;
+
+          document.getElementById('guest-nav').style.display = 'none';
+          document.getElementById('user-nav').style.display = 'flex';
+          document.getElementById('auth-box').style.display = 'none';
+          document.getElementById('welcome-box').style.display = 'block';
+
+          const nick = currentProfile ? currentProfile.username : 'Retroxian';
+          document.getElementById('nav-username').innerText = nick;
+          document.getElementById('welcome-name').innerText = nick;
+          document.getElementById('nav-coins').innerText = currentProfile ? currentProfile.coins : 100;
+        } else {
+          document.getElementById('guest-nav').style.display = 'flex';
+          document.getElementById('user-nav').style.display = 'none';
+          document.getElementById('auth-box').style.display = 'block';
+          document.getElementById('welcome-box').style.display = 'none';
+        }
+      }
+
+      async function loadWorlds() {
+        const res = await sb.from('worlds').select('*').eq('is_active', true);
+        const worlds = res.data;
+        const container = document.getElementById('worlds-container');
+
+        if (res.error || !worlds) {
+          container.innerHTML = '<p style="color:#f87171;">Failed to load worlds.</p>';
+          return;
+        }
+
+        container.innerHTML = '';
+        worlds.forEach(function(w) {
+          const card = document.createElement('div');
+          card.className = 'world-card';
+          card.innerHTML =
+            '<div class="world-thumb">' + w.title.toUpperCase() + '</div>' +
+            '<div class="world-info">' +
+              '<div class="world-title">' + w.title + '</div>' +
+              '<div class="world-desc">' + w.description + '</div>' +
+              '<div class="world-footer">' +
+                '<span style="font-size:13px; color:#94a3b8;">By ' + w.creator_name + '</span>' +
+                '<button class="btn-play-world">▶ Play</button>' +
+              '</div>' +
+            '</div>';
+          card.querySelector('.btn-play-world').onclick = function() {
+            playWorld(w.id);
+          };
+          container.appendChild(card);
         });
-        if (error) {
-          errBox.innerText = error.message;
+      }
+
+      async function playWorld(worldId) {
+        if (!currentUser) {
+          alert('Please Register or Login first to play!');
+          document.getElementById('auth-email').focus();
           return;
         }
-      } else {
-        const { data, error } = await sb.auth.signInWithPassword({
-          email: email,
-          password: password
-        });
-        if (error) {
-          errBox.innerText = error.message;
+
+        const res = await sb
+          .from('join_tokens')
+          .insert({ user_id: currentUser.id, world_id: worldId })
+          .select('token')
+          .single();
+
+        if (res.error || !res.data) {
+          alert('Error creating session token: ' + (res.error ? res.error.message : 'unknown'));
           return;
         }
-      }
-      await checkSession();
-    }
 
-    async function logout() {
-      await sb.auth.signOut();
-      currentUser = null;
-      currentProfile = null;
-      await checkSession();
-    }
-
-    async function checkSession() {
-      const { data } = await sb.auth.getSession();
-      const session = data.session;
-
-      if (session && session.user) {
-        currentUser = session.user;
-        const res = await sb.from('profiles').select('*').eq('id', currentUser.id).single();
-        currentProfile = res.data;
-
-        document.getElementById('guest-nav').style.display = 'none';
-        document.getElementById('user-nav').style.display = 'flex';
-        document.getElementById('auth-box').style.display = 'none';
-        document.getElementById('welcome-box').style.display = 'block';
-
-        const nick = currentProfile ? currentProfile.username : 'Retroxian';
-        document.getElementById('nav-username').innerText = nick;
-        document.getElementById('welcome-name').innerText = nick;
-        document.getElementById('nav-coins').innerText = currentProfile ? currentProfile.coins : 100;
-      } else {
-        document.getElementById('guest-nav').style.display = 'flex';
-        document.getElementById('user-nav').style.display = 'none';
-        document.getElementById('auth-box').style.display = 'block';
-        document.getElementById('welcome-box').style.display = 'none';
-      }
-    }
-
-    async function loadWorlds() {
-      const res = await sb.from('worlds').select('*').eq('is_active', true);
-      const worlds = res.data;
-      const container = document.getElementById('worlds-container');
-
-      if (res.error || !worlds) {
-        container.innerHTML = '<p style="color:#f87171;">Failed to load worlds.</p>';
-        return;
+        window.location.href = 'retroxia://join?token=' + res.data.token;
       }
 
-      container.innerHTML = '';
-      worlds.forEach(function(w) {
-        const card = document.createElement('div');
-        card.className = 'world-card';
-        card.innerHTML =
-          '<div class="world-thumb">' + w.title.toUpperCase() + '</div>' +
-          '<div class="world-info">' +
-            '<div class="world-title">' + w.title + '</div>' +
-            '<div class="world-desc">' + w.description + '</div>' +
-            '<div class="world-footer">' +
-              '<span style="font-size:13px; color:#94a3b8;">By ' + w.creator_name + '</span>' +
-              '<button class="btn-play-world">▶ Play</button>' +
-            '</div>' +
-          '</div>';
-        card.querySelector('.btn-play-world').onclick = function() {
-          playWorld(w.id);
-        };
-        container.appendChild(card);
-      });
-    }
-
-    async function playWorld(worldId) {
-      if (!currentUser) {
-        alert('Please Register or Login first to play!');
-        document.getElementById('auth-email').focus();
-        return;
-      }
-
-      const res = await sb
-        .from('join_tokens')
-        .insert({ user_id: currentUser.id, world_id: worldId })
-        .select('token')
-        .single();
-
-      if (res.error || !res.data) {
-        alert('Error creating session token: ' + (res.error ? res.error.message : 'unknown'));
-        return;
-      }
-
-      window.location.href = 'retroxia://join?token=' + res.data.token;
-    }
-
-    checkSession();
-    loadWorlds();
+      checkSession();
+      loadWorlds();
+    };
+    document.head.appendChild(s);
   </script>
 </body>
 </html>
