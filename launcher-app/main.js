@@ -43,27 +43,43 @@ async function ensureGame() {
   if (!asset) throw new Error('This platform is not supported yet.');
   const exe = path.join(GAME_DIR(), EXES[process.platform]);
 
-  let release = null;
+  // Узнаём последний релиз. Сначала API, если не вышло (лимит, блокировка) - через обычную страницу релиза
+  let tag = '', url = '', size = 0, problem = '';
   try {
     const res = await fetch(`https://api.github.com/repos/${REPO}/releases/latest`, { headers: { 'User-Agent': 'RetroxiaLauncher' } });
-    if (res.ok) release = await res.json();
-  } catch { /* нет сети: запустим установленную версию */ }
+    if (res.ok) {
+      const release = await res.json();
+      const file = release.assets.find(a => a.name === asset);
+      if (!file) throw new Error(`Release ${release.tag_name} has no file ${asset}.`);
+      tag = release.tag_name; url = file.browser_download_url; size = file.size;
+    } else problem = 'GitHub API: HTTP ' + res.status;
+  } catch (e) {
+    if (/has no file/.test(e.message)) throw e;
+    problem = 'GitHub API: ' + e.message;
+  }
+  if (!tag) {
+    try {
+      const res = await fetch(`https://github.com/${REPO}/releases/latest`, { redirect: 'manual', headers: { 'User-Agent': 'RetroxiaLauncher' } });
+      const where = res.headers.get('location') || '';
+      const match = /\/tag\/([^/?#]+)/.exec(where);
+      if (match) { tag = decodeURIComponent(match[1]); url = `https://github.com/${REPO}/releases/download/${tag}/${asset}`; }
+      else problem += `; releases page: HTTP ${res.status}`;
+    } catch (e) { problem += '; releases page: ' + e.message; }
+  }
 
-  if (release && (release.tag_name !== installedVersion() || !fs.existsSync(exe))) {
-    const file = release.assets.find(a => a.name === asset);
-    if (!file) throw new Error(`Release ${release.tag_name} has no file ${asset}.`);
+  if (tag && (tag !== installedVersion() || !fs.existsSync(exe))) {
     const zip = path.join(app.getPath('userData'), asset);
     const fresh = GAME_DIR() + '_new';
-    await download(file.browser_download_url, file.size, zip);
+    await download(url, size, zip);
     say('Installing...', 100);
     fs.rmSync(fresh, { recursive: true, force: true });
     await extract(zip, { dir: fresh });
     fs.rmSync(GAME_DIR(), { recursive: true, force: true });
     fs.renameSync(fresh, GAME_DIR());
     fs.rmSync(zip, { force: true });
-    fs.writeFileSync(VERSION_FILE(), release.tag_name);
+    fs.writeFileSync(VERSION_FILE(), tag);
   }
-  if (!fs.existsSync(exe)) throw new Error('The game is not installed and could not be downloaded. Check your connection.');
+  if (!fs.existsSync(exe)) throw new Error('The game is not installed and could not be downloaded. ' + (problem || 'Check your connection.'));
   if (process.platform !== 'win32') fs.chmodSync(exe, 0o755);
   return exe;
 }
