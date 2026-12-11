@@ -1,9 +1,10 @@
-const { app, BrowserWindow, ipcMain, shell, Menu } = require('electron');
+const { app, BrowserWindow, ipcMain, shell, Menu, net } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const { pipeline } = require('stream/promises');
 const { Readable } = require('stream');
 const { spawn } = require('child_process');
+const crypto = require('crypto');
 const extract = require('extract-zip');
 
 // ---- Настройки ----
@@ -25,9 +26,43 @@ const findUri = argv => argv.find(a => JOIN_URI.test(a));
 const say = (text, percent = null) => win && win.webContents.send('status', { text, percent });
 const installedVersion = () => { try { return fs.readFileSync(VERSION_FILE(), 'utf8').trim(); } catch { return ''; } };
 
+// Запрос сначала через сетевой слой Chromium (как в браузере), потом через Node. Возвращает первый успешный ответ.
+async function get(url, options = {}) {
+  const errors = [];
+  for (const [name, request] of [['chromium', u => net.fetch(u, options)], ['node', u => fetch(u, options)]]) {
+    try {
+      const res = await request(url);
+      if (res.ok) return res;
+      errors.push(`${name}: HTTP ${res.status} ${res.url || ''}`.trim());
+    } catch (e) { errors.push(`${name}: ${e.message}`); }
+  }
+  throw new Error(errors.join(' | '));
+}
+
+// Запасной способ: curl (есть в Windows 10+, macOS и большинстве Linux). Прогресс считаем по размеру файла
+function downloadWithCurl(url, size, file) {
+  return new Promise((resolve, reject) => {
+    const child = spawn('curl', ['-L', '--fail', '--silent', '--show-error', '--retry', '2', '-o', file, url], { windowsHide: true });
+    let err = '';
+    child.stderr.on('data', d => { err += d; });
+    const timer = setInterval(() => {
+      try { if (size) { const got = fs.statSync(file).size; say(`Downloading game... ${Math.round(got / size * 100)}%`, got / size * 100); } } catch {}
+    }, 400);
+    child.on('error', e => { clearInterval(timer); reject(e); });
+    child.on('close', code => { clearInterval(timer); code === 0 ? resolve() : reject(new Error('curl: ' + (err.trim() || 'exit code ' + code))); });
+  });
+}
+
+function sha256(file) {
+  return new Promise((resolve, reject) => {
+    const hash = crypto.createHash('sha256');
+    fs.createReadStream(file).on('data', d => hash.update(d)).on('end', () => resolve(hash.digest('hex'))).on('error', reject);
+  });
+}
+
 async function download(url, size, file) {
-  const res = await fetch(url, { headers: { 'User-Agent': 'RetroxiaLauncher' } });
-  if (!res.ok) throw new Error(`Download failed: HTTP ${res.status} (${url})`);
+  let res;
+  try { res = await get(url); } catch (e) { throw new Error(`Download failed: ${e.message} (${url})`); }
   const total = Number(res.headers.get('content-length')) || size || 0;
   let got = 0;
   const source = Readable.fromWeb(res.body);
@@ -36,23 +71,32 @@ async function download(url, size, file) {
     if (total) say(`Downloading game... ${Math.round(got / total * 100)}%`, got / total * 100);
   });
   await pipeline(source, fs.createWriteStream(file));
+  if (total && got !== total) throw new Error(`Download incomplete (${got} of ${total} bytes)`);
 }
 
 // Скачивает или обновляет игру, возвращает путь к исполняемому файлу
-async function ensureGame() {
+// Если игру уже готовят (старт + клик Play), второй вызов ждёт первый, а не качает в тот же файл
+let gameJob = null;
+function ensureGame() {
+  if (!gameJob) gameJob = prepareGame().finally(() => { gameJob = null; });
+  return gameJob;
+}
+
+async function prepareGame() {
   const asset = ASSETS[process.platform];
   if (!asset) throw new Error('This platform is not supported yet.');
   const exe = path.join(GAME_DIR(), EXES[process.platform]);
 
   // Игра лежит в отдельном релизе с тегом game: заменили там zip - у всех обновится при следующем Play
-  let token = '', url = `https://github.com/${REPO}/releases/download/${GAME_TAG}/${asset}`, size = 0, problem = '';
+  let digest = '', token = '', url = `https://github.com/${REPO}/releases/download/${GAME_TAG}/${asset}`, size = 0, problem = '';
   try {
-    const res = await fetch(`https://api.github.com/repos/${REPO}/releases/tags/${GAME_TAG}`, { headers: { 'User-Agent': 'RetroxiaLauncher' } });
-    if (res.ok) {
+    const res = await get(`https://api.github.com/repos/${REPO}/releases/tags/${GAME_TAG}`, { headers: { 'User-Agent': 'RetroxiaLauncher' } });
+    {
       const file = (await res.json()).assets.find(a => a.name === asset);
       if (!file) throw new Error(`The game release has no file ${asset}.`);
       token = `${file.updated_at}:${file.size}`; url = file.browser_download_url; size = file.size;
-    } else problem = 'GitHub API: HTTP ' + res.status;
+      digest = /^sha256:([0-9a-f]{64})$/.exec(file.digest || '')?.[1] || '';
+    }
   } catch (e) {
     if (/has no file/.test(e.message)) throw e;
     problem = 'GitHub API: ' + e.message;
@@ -62,10 +106,26 @@ async function ensureGame() {
     const zip = path.join(app.getPath('userData'), asset);
     const fresh = GAME_DIR() + '_new';
     say('Downloading game...');
-    await download(url, size, zip);
-    say('Installing...', 100);
-    fs.rmSync(fresh, { recursive: true, force: true });
-    await extract(zip, { dir: fresh });
+    // До 3 попыток разными способами: Chromium/Node, потом curl. Битый или оборванный архив удаляем
+    let lastError;
+    const methods = [download, downloadWithCurl, download];
+    for (let attempt = 0; attempt < methods.length; attempt++) {
+      try {
+        await methods[attempt](url, size, zip);
+        if (digest && (await sha256(zip)) !== digest) throw new Error('Downloaded file is corrupted (checksum mismatch)');
+        say('Installing...', 100);
+        fs.rmSync(fresh, { recursive: true, force: true });
+        await extract(zip, { dir: fresh });
+        lastError = null;
+        break;
+      } catch (e) {
+        lastError = e;
+        fs.rmSync(zip, { force: true });
+        fs.rmSync(fresh, { recursive: true, force: true });
+        if (attempt < methods.length - 1) say(`Download failed (${e.message.slice(0, 60)}), trying another way...`);
+      }
+    }
+    if (lastError) throw lastError;
     fs.rmSync(GAME_DIR(), { recursive: true, force: true });
     fs.renameSync(fresh, GAME_DIR());
     fs.rmSync(zip, { force: true });
@@ -119,7 +179,7 @@ function setupUpdates() {
     say('Launcher update ready.');
     if (win) win.webContents.send('update-ready', info.version);
   });
-  updater.on('error', () => {});
+  updater.on('error', e => say('Launcher update check failed: ' + String((e && e.message) || e).split('\n')[0].slice(0, 120)));
   ipcMain.handle('install-update', () => updater.quitAndInstall());
   const check = () => updater.checkForUpdates().catch(() => {});
   check();
