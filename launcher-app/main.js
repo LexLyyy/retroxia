@@ -27,7 +27,7 @@ const installedVersion = () => { try { return fs.readFileSync(VERSION_FILE(), 'u
 
 async function download(url, size, file) {
   const res = await fetch(url, { headers: { 'User-Agent': 'RetroxiaLauncher' } });
-  if (!res.ok) throw new Error('Download failed: HTTP ' + res.status);
+  if (!res.ok) throw new Error(`Download failed: HTTP ${res.status} (${url})`);
   const total = Number(res.headers.get('content-length')) || size || 0;
   let got = 0;
   const source = Readable.fromWeb(res.body);
@@ -61,6 +61,7 @@ async function ensureGame() {
   if (!fs.existsSync(exe) || (token && token !== installedVersion())) {
     const zip = path.join(app.getPath('userData'), asset);
     const fresh = GAME_DIR() + '_new';
+    say('Downloading game...');
     await download(url, size, zip);
     say('Installing...', 100);
     fs.rmSync(fresh, { recursive: true, force: true });
