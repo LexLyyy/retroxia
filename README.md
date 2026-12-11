@@ -1,4 +1,3 @@
 # Retroxia
-- `index.html` — сайт (Cloudflare Workers)
-- `launcher-app/` — десктопный лаунчер (Electron)
-- `.github/workflows/launcher.yml` — автосборка установщиков
+- index.html, store.js, items/ - сайт
+- launcher-app/ - лаунчер
