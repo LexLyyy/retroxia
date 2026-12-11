@@ -11,6 +11,7 @@ const REPO = 'LexLyyy/retroxia';                         // GitHub-репози�
 const SITE = 'https://play.retroxia.workers.dev';
 const ASSETS = { win32: 'RetroxiaBuild-windows.zip', linux: 'RetroxiaBuild-linux.zip', darwin: 'RetroxiaBuild-macos.zip' };
 const EXES = { win32: 'Retroxia.exe', linux: 'Retroxia.x86_64', darwin: 'Retroxia.app/Contents/MacOS/Retroxia' };
+const GAME_TAG = 'game';                                 // релиз (pre-release), где лежат zip игры
 const JOIN_URI = /^retroxia:\/\/join\?token=[0-9a-fA-F-]{36}(&(ip|port)=[A-Za-z0-9.-]{1,64})*$/;
 
 const GAME_DIR = () => path.join(app.getPath('userData'), 'game');
@@ -43,31 +44,21 @@ async function ensureGame() {
   if (!asset) throw new Error('This platform is not supported yet.');
   const exe = path.join(GAME_DIR(), EXES[process.platform]);
 
-  // Узнаём последний релиз. Сначала API, если не вышло (лимит, блокировка) - через обычную страницу релиза
-  let tag = '', url = '', size = 0, problem = '';
+  // Игра лежит в отдельном релизе с тегом game: заменили там zip - у всех обновится при следующем Play
+  let token = '', url = `https://github.com/${REPO}/releases/download/${GAME_TAG}/${asset}`, size = 0, problem = '';
   try {
-    const res = await fetch(`https://api.github.com/repos/${REPO}/releases/latest`, { headers: { 'User-Agent': 'RetroxiaLauncher' } });
+    const res = await fetch(`https://api.github.com/repos/${REPO}/releases/tags/${GAME_TAG}`, { headers: { 'User-Agent': 'RetroxiaLauncher' } });
     if (res.ok) {
-      const release = await res.json();
-      const file = release.assets.find(a => a.name === asset);
-      if (!file) throw new Error(`Release ${release.tag_name} has no file ${asset}.`);
-      tag = release.tag_name; url = file.browser_download_url; size = file.size;
+      const file = (await res.json()).assets.find(a => a.name === asset);
+      if (!file) throw new Error(`The game release has no file ${asset}.`);
+      token = `${file.updated_at}:${file.size}`; url = file.browser_download_url; size = file.size;
     } else problem = 'GitHub API: HTTP ' + res.status;
   } catch (e) {
     if (/has no file/.test(e.message)) throw e;
     problem = 'GitHub API: ' + e.message;
   }
-  if (!tag) {
-    try {
-      const res = await fetch(`https://github.com/${REPO}/releases/latest`, { redirect: 'manual', headers: { 'User-Agent': 'RetroxiaLauncher' } });
-      const where = res.headers.get('location') || '';
-      const match = /\/tag\/([^/?#]+)/.exec(where);
-      if (match) { tag = decodeURIComponent(match[1]); url = `https://github.com/${REPO}/releases/download/${tag}/${asset}`; }
-      else problem += `; releases page: HTTP ${res.status}`;
-    } catch (e) { problem += '; releases page: ' + e.message; }
-  }
 
-  if (tag && (tag !== installedVersion() || !fs.existsSync(exe))) {
+  if (!fs.existsSync(exe) || (token && token !== installedVersion())) {
     const zip = path.join(app.getPath('userData'), asset);
     const fresh = GAME_DIR() + '_new';
     await download(url, size, zip);
@@ -77,7 +68,7 @@ async function ensureGame() {
     fs.rmSync(GAME_DIR(), { recursive: true, force: true });
     fs.renameSync(fresh, GAME_DIR());
     fs.rmSync(zip, { force: true });
-    fs.writeFileSync(VERSION_FILE(), tag);
+    fs.writeFileSync(VERSION_FILE(), token || 'direct');
   }
   if (!fs.existsSync(exe)) throw new Error('The game is not installed and could not be downloaded. ' + (problem || 'Check your connection.'));
   if (process.platform !== 'win32') fs.chmodSync(exe, 0o755);
@@ -114,6 +105,26 @@ function createWindow() {
 
 ipcMain.handle('prepare', async () => { await ensureGame(); say('Game is ready.'); });
 ipcMain.handle('play', (_e, uri) => launch(String(uri)));
+// ---- Автообновление самого лаунчера (из последнего релиза на GitHub) ----
+function setupUpdates() {
+  if (!app.isPackaged) return;
+  let updater;
+  try { ({ autoUpdater: updater } = require('electron-updater')); } catch { return; }
+  updater.autoDownload = true;
+  updater.autoInstallOnAppQuit = true;
+  updater.on('update-available', () => say('Downloading launcher update...'));
+  updater.on('download-progress', p => say(`Updating launcher... ${Math.round(p.percent)}%`, p.percent));
+  updater.on('update-downloaded', info => {
+    say('Launcher update ready.');
+    if (win) win.webContents.send('update-ready', info.version);
+  });
+  updater.on('error', () => {});
+  ipcMain.handle('install-update', () => updater.quitAndInstall());
+  const check = () => updater.checkForUpdates().catch(() => {});
+  check();
+  setInterval(check, 4 * 60 * 60 * 1000);
+}
+
 ipcMain.handle('open-site', () => shell.openExternal(SITE));
 // Только страницы нашего сайта
 ipcMain.handle('open-url', (_e, url) => { if (typeof url === 'string' && url.startsWith(SITE + '/')) return shell.openExternal(url); });
@@ -135,6 +146,7 @@ if (!app.requestSingleInstanceLock()) {
     Menu.setApplicationMenu(null);
     if (app.isPackaged) app.setAsDefaultProtocolClient('retroxia');
     createWindow();
+    setupUpdates();
     const uri = pendingUri || findUri(process.argv);
     if (uri) win.webContents.once('did-finish-load', () => launch(uri).catch(() => {}));
   });
