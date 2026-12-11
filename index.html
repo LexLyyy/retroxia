@@ -95,7 +95,7 @@ dialog::backdrop{background:#000b}
 <header>
   <div class="nav-left">
     <a href="#" class="logo"><span class="cube"></span>Retroxia</a>
-    <nav class="nav-links"><a href="#worlds">Play</a><a href="#" id="avatar-link">Avatar</a><span title="Coming soon">Store</span><span title="Coming soon">Forum</span></nav>
+    <nav class="nav-links"><a href="#worlds">Play</a><a href="#" id="avatar-link">Avatar</a><a href="#" id="store-link">Store</a><span title="Coming soon">Forum</span></nav>
   </div>
   <div class="nav-right" id="guest-nav">
     <button class="ghost" data-open="login">Login</button>
@@ -178,6 +178,12 @@ dialog::backdrop{background:#000b}
   <div class="msg" id="avatar-msg" role="status"></div>
 </dialog>
 
+<dialog id="store-dialog" style="width:min(1000px,96vw);max-height:92vh;overflow:auto">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px"><h2>Store</h2><button class="ghost" id="store-close">Close</button></div>
+  <div id="store-root"></div>
+</dialog>
+
+<script src="store.js"></script>
 <script>
 const $ = id => document.getElementById(id);
 let sb = null, currentUser = null, authMode = 'register';
@@ -570,6 +576,19 @@ let heroColors = null;
     requestAnimationFrame(frame);
   })();
 })();
+
+let storeUi = null;
+$('store-close').onclick = () => $('store-dialog').close();
+$('store-link').onclick = e => {
+  e.preventDefault();
+  if (!currentUser) { openAuth('login'); say('Login to open the store.'); return; }
+  $('store-dialog').showModal();
+  if (!storeUi) storeUi = RxStore.mount($('store-root'), {
+    sb, supabaseUrl: 'https://rbeziydckrbejluorznz.supabase.co', siteUrl: location.origin + '/',
+    getUser: () => currentUser, onCoins: n => { $('nav-coins').textContent = n; }
+  });
+  else storeUi.reload();
+};
 
 const lib = document.createElement('script');
 lib.src = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2';
