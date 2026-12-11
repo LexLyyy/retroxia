@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src https://*.supabase.co; img-src 'self' data: https://*.supabase.co https://play.retroxia.workers.dev">
+<title>Retroxia</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<aside class="side">
+  <a class="logo" href="#" id="logo"><span class="cube"></span><b>RETROXIA</b></a>
+  <nav>
+    <button class="nav active" id="home-btn"><i>▣</i><span>Home</span></button>
+    <button class="nav" id="avatar-btn"><i>☻</i><span>Avatar</span></button>
+    <button class="nav" id="store-btn"><i>◆</i><span>Store</span></button>
+    <button class="nav off" disabled title="Coming soon"><i>✉</i><span>Forum</span></button>
+  </nav>
+  <span id="game-info" class="ver"></span>
+</aside>
+
+<div class="main">
+  <header>
+    <input id="search" type="search" placeholder="Search games" aria-label="Search games">
+    <div class="who" id="guest-box"><button class="btn gray" id="login-btn">Login</button><button class="btn green" id="register-btn">Sign Up</button></div>
+    <div class="who" id="user-box" hidden><b id="user-name"></b><span class="coins">🪙 <span id="user-coins">0</span></span><button class="btn gray" id="logout-btn">Logout</button></div>
+  </header>
+
+  <main>
+   <div id="view-home">
+    <section class="hero">
+      <span class="cloud c1"></span><span class="cloud c2"></span><span class="sun"></span><div class="ground"></div>
+      <div class="hero-text">
+        <div id="profile-user" hidden>
+          <h1>Welcome back, <em id="hello-name"></em>!</h1>
+          <p>Pick a game below and jump in. Your coins: <b id="side-coins">0</b></p>
+          <button class="btn blue" id="avatar-btn2">Edit Avatar</button>
+        </div>
+        <div id="profile-guest">
+          <h1>Build, play &amp; <em>socialize</em></h1>
+          <p>Create an account, customize your blocky character and join multiplayer worlds.</p>
+          <button class="btn green big" id="register-btn2">Sign Up — it's free</button>
+        </div>
+      </div>
+      <canvas id="avatar3d" width="424" height="600" aria-hidden="true"></canvas>
+    </section>
+
+    <div class="title-row"><h2>Games <small id="count"></small></h2></div>
+    <div class="grid" id="grid"><p class="muted">Loading games...</p></div>
+   </div>
+
+   <div id="view-store" hidden>
+    <div class="title-row"><h2>Store</h2></div>
+    <div id="store-root"></div>
+   </div>
+
+   <div id="view-avatar" hidden>
+    <div class="title-row"><h2>Avatar</h2></div>
+    <div class="editor">
+      <div class="stage-box">
+        <canvas id="stage" width="480" height="680"></canvas>
+        <div class="muted small">Drag to rotate · click head, torso, arm or leg</div>
+      </div>
+      <div class="panel">
+        <div class="muted small">Skin color for</div>
+        <div class="row" id="targets"></div>
+        <div class="palette" id="palette"></div>
+        <label class="custom">Custom color <input type="color" id="custom-color"></label>
+        <div class="row">
+          <button class="btn green" id="avatar-save">Save</button>
+          <button class="btn gray" id="avatar-random">Random</button>
+          <button class="btn gray" id="avatar-reset">Undo</button>
+        </div>
+        <p class="msg" id="avatar-msg" role="status"></p>
+      </div>
+    </div>
+   </div>
+  </main>
+
+  <footer class="status">
+    <span id="status-text"></span>
+    <div class="bar-wrap" id="bar-wrap" hidden><div class="bar" id="bar"></div></div>
+  </footer>
+</div>
+
+<dialog id="auth">
+  <div class="dlg-title" id="auth-title">Login</div>
+  <form id="auth-form" novalidate>
+    <label id="username-row">Username<input id="auth-username" maxlength="20" autocomplete="username"></label>
+    <label>Email<input id="auth-email" type="email" autocomplete="email"></label>
+    <label>Password<input id="auth-password" type="password" autocomplete="current-password"></label>
+    <div class="row"><button class="btn green" id="auth-submit">Login</button><button type="button" class="btn gray" id="auth-cancel">Cancel</button></div>
+    <p class="muted small">You stay signed in on this device for 30 days.</p>
+    <p class="msg" id="auth-msg" role="status"></p>
+  </form>
+</dialog>
+
+<script src="vendor/supabase.js"></script>
+<script src="avatar3d.js"></script>
+<script src="store.js"></script>
+<script src="editor.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
