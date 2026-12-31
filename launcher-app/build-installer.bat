@@ -6,6 +6,6 @@ where npm >nul 2>nul || (echo Node.js not found. Install Node 24 LTS from nodejs
 call npm install || (pause & exit /b 1)
 call npm run dist || (pause & exit /b 1)
 echo.
-echo Ready: dist\Retroxia-Setup.exe
+echo Ready: dist\Rigid-Setup.exe
 explorer dist
 pause

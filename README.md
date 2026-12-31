@@ -1,3 +1,3 @@
-# Retroxia
+# Rigid
 - index.html, store.js, items/ - сайт
 - launcher-app/ - лаунчер

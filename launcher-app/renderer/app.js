@@ -94,7 +94,7 @@ async function refreshUser() {
   $('profile-guest').hidden = !!user;
   if (!user) return;
   const { data: profile } = await sb.from('profiles').select('username, coins, avatar_colors').eq('id', user.id).maybeSingle();
-  $('user-name').textContent = profile ? profile.username : 'Retroxian';
+  $('user-name').textContent = profile ? profile.username : 'Player';
   $('user-coins').textContent = $('side-coins').textContent = profile ? profile.coins : 0;
   $('hello-name').textContent = $('user-name').textContent;
   if (profile && profile.avatar_colors && window.Avatar3D) window.Avatar3D.setColors(profile.avatar_colors);
@@ -168,7 +168,7 @@ async function playWorld(world, button) {
     await window.rx.prepare();
     const { data, error } = await sb.from('join_tokens').insert({ user_id: user.id, world_id: world.id }).select('token').single();
     if (error) throw new Error(error.message);
-    let uri = 'retroxia://join?token=' + encodeURIComponent(data.token);
+    let uri = 'rigid://join?token=' + encodeURIComponent(data.token);
     if (world.server_ip) uri += '&ip=' + encodeURIComponent(world.server_ip);
     if (world.server_port) uri += '&port=' + encodeURIComponent(world.server_port);
     await window.rx.play(uri);

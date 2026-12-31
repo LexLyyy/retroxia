@@ -1,4 +1,4 @@
-// Каталог Retroxia: лица, майки, штаны. Один файл для сайта и лаунчера.
+// Каталог Rigid: лица, майки, штаны. Один файл для сайта и лаунчера.
 // RxStore.mount(container, { sb, supabaseUrl, siteUrl, getUser, onCoins, openExternal })
 (() => {
   const KINDS = { face: 'Faces', shirt: 'Shirts', pants: 'Pants' };

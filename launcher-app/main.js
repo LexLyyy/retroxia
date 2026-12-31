@@ -10,10 +10,10 @@ const extract = require('extract-zip');
 // ---- Настройки ----
 const REPO = 'LexLyyy/retroxia';                         // GitHub-репозиторий с релизами игры
 const SITE = 'https://play.retroxia.workers.dev';
-const ASSETS = { win32: 'RetroxiaBuild-windows.zip', linux: 'RetroxiaBuild-linux.zip', darwin: 'RetroxiaBuild-macos.zip' };
-const EXES = { win32: 'Retroxia.exe', linux: 'Retroxia.x86_64', darwin: 'Retroxia.app/Contents/MacOS/Retroxia' };
+const ASSETS = { win32: 'RigidBuild-windows.zip', linux: 'RigidBuild-linux.zip', darwin: 'RigidBuild-macos.zip' };
+const EXES = { win32: 'Rigid.exe', linux: 'Rigid.x86_64', darwin: 'Rigid.app/Contents/MacOS/Rigid' };
 const GAME_TAG = 'game';                                 // релиз (pre-release), где лежат zip игры
-const JOIN_URI = /^retroxia:\/\/join\?token=[0-9a-fA-F-]{36}(&(ip|port)=[A-Za-z0-9.-]{1,64})*$/;
+const JOIN_URI = /^rigid:\/\/join\?token=[0-9a-fA-F-]{36}(&(ip|port)=[A-Za-z0-9.-]{1,64})*$/;
 
 const GAME_DIR = () => path.join(app.getPath('userData'), 'game');
 const VERSION_FILE = () => path.join(app.getPath('userData'), 'game-version.txt');
@@ -90,7 +90,7 @@ async function prepareGame() {
   // Игра лежит в отдельном релизе с тегом game: заменили там zip - у всех обновится при следующем Play
   let digest = '', token = '', url = `https://github.com/${REPO}/releases/download/${GAME_TAG}/${asset}`, size = 0, problem = '';
   try {
-    const res = await get(`https://api.github.com/repos/${REPO}/releases/tags/${GAME_TAG}`, { headers: { 'User-Agent': 'RetroxiaLauncher' } });
+    const res = await get(`https://api.github.com/repos/${REPO}/releases/tags/${GAME_TAG}`, { headers: { 'User-Agent': 'RigidLauncher' } });
     {
       const file = (await res.json()).assets.find(a => a.name === asset);
       if (!file) throw new Error(`The game release has no file ${asset}.`);
@@ -156,7 +156,7 @@ async function launch(uri) {
 function createWindow() {
   win = new BrowserWindow({
     width: 1180, height: 760, minWidth: 760, minHeight: 560,
-    backgroundColor: '#10131a', title: 'Retroxia',
+    backgroundColor: '#10131a', title: 'Rigid',
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, sandbox: true, nodeIntegration: false },
   });
   win.loadFile(path.join(__dirname, 'renderer', 'index.html'));
@@ -205,7 +205,7 @@ if (!app.requestSingleInstanceLock()) {
   });
   app.whenReady().then(() => {
     Menu.setApplicationMenu(null);
-    if (app.isPackaged) app.setAsDefaultProtocolClient('retroxia');
+    if (app.isPackaged) app.setAsDefaultProtocolClient('rigid');
     createWindow();
     setupUpdates();
     const uri = pendingUri || findUri(process.argv);

@@ -1,9 +1,9 @@
 {
-  "name": "retroxia-launcher",
+  "name": "rigid-launcher",
   "version": "0.1.0",
-  "description": "Retroxia launcher",
+  "description": "Rigid launcher",
   "main": "main.js",
-  "author": "Retroxia",
+  "author": "Rigid",
   "license": "UNLICENSED",
   "scripts": {
     "start": "electron .",
@@ -18,8 +18,8 @@
     "electron-builder": "25.1.8"
   },
   "build": {
-    "appId": "com.retroxia.launcher",
-    "productName": "Retroxia",
+    "appId": "com.rigid.launcher",
+    "productName": "Rigid",
     "files": [
       "main.js",
       "preload.js",
@@ -27,17 +27,17 @@
     ],
     "win": {
       "target": "nsis",
-      "artifactName": "Retroxia-Setup.${ext}"
+      "artifactName": "Rigid-Setup.${ext}"
     },
     "mac": {
       "target": "dmg",
       "category": "public.app-category.games",
-      "artifactName": "Retroxia-Setup.${ext}"
+      "artifactName": "Rigid-Setup.${ext}"
     },
     "linux": {
       "target": "AppImage",
       "category": "Game",
-      "artifactName": "Retroxia-Setup.${ext}"
+      "artifactName": "Rigid-Setup.${ext}"
     },
     "nsis": {
       "oneClick": true,
